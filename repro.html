@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><body>
+<!--
+  Bug: inline <a> wrapping a block/flex child in shadow DOM gets
+  "element not interactable: could not be scrolled into view" when
+  the element is at a fractional y-coordinate.
+
+  Root cause (DOM.sys.mjs::getPointerInteractablePaintTree):
+    rects = el.getClientRects()        // inline <a> → [0x0, 32x32, 0x0]
+    centre = getInViewCentrePoint(rects[0], win)  // rects[0] is the zero-size line-box
+    // if element is at y=N.5, floor(N.5)=N which is BELOW the element start
+    rootNode.elementsFromPoint(x, N)   // returns [] — element not found
+    → isInView = false → "could not be scrolled into view"
+
+  The 33px sibling in the flex container places the 32px button at y+0.5
+  (fractional centering: offset = (33-32)/2 = 0.5px).
+-->
+
+<!-- 33px sibling forces fractional y on the button via flex centering -->
+<div style="display:flex;align-items:center;padding:24px">
+  <span style="height:33px;display:inline-block;width:1px"></span>
+  <x-inline id="case-inline"></x-inline>  <!-- FAILS -->
+  <x-block  id="case-block"></x-block>    <!-- OK -->
+</div>
+
+<div id="log"></div>
+<script>
+  function define(name, aDisplay) {
+    customElements.define(name, class extends HTMLElement {
+      connectedCallback() {
+        this.attachShadow({ mode: 'open', delegatesFocus: true }).innerHTML =
+          `<style>
+            :host { display:inline-block }
+            a { display:${aDisplay}; color:inherit; text-decoration:none }
+            span { display:flex; width:32px; height:32px; background:#ccc }
+          </style>
+          <a id="inner" href="#"
+             onclick="event.preventDefault();document.getElementById('log').textContent+='${name} '">
+            <span>click</span>
+          </a>`;
+      }
+    });
+  }
+  define('x-inline', 'inline');  // broken
+  define('x-block',  'block');   // fixed
+</script>
+</body></html>

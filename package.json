@@ -1,0 +1,17 @@
+{
+  "name": "bug-firefox-webdriver-link-click",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node repro.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "geckodriver": "^6.1.0",
+    "selenium-webdriver": "^4.43.0"
+  }
+}
